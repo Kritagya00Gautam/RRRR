@@ -1,0 +1,330 @@
+/* Snake strike intro. Timeline (ms):
+   50-1000   body slithers into its coil (drawn from the tail)
+   750-1150  neck rises       900-1300  head rises       1300-1900 tongue flicks twice, eyes blink
+   1900-2250 anticipation: head pulls back, coil tenses
+   2250-2800 STRIKE: ease-IN so the head swells slowly then explodes at the camera; jaws open, fangs
+   2720      maw fills the screen, stage shakes     2900-3950 yellow stripe wipe reveals sign-in */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.intro__scene {
+  position: absolute;
+  inset: 0;
+  animation: intro-scene-out 0.3s ease-in 3.15s forwards;
+}
+
+.intro__bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, #1d2540 0%, #141a2e 55%, #0a0d18 100%);
+}
+
+.intro__stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  animation: intro-shake 0.32s linear 2.7s;
+}
+
+.snake {
+  width: min(86vmin, 560px);
+  height: auto;
+  overflow: visible;
+}
+
+/* ---- body ---- */
+.snake__reveal {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: -1; /* path runs head -> tail; reveal from the tail end */
+  animation: intro-draw 0.95s cubic-bezier(0.45, 0, 0.25, 1) 0.05s forwards;
+}
+
+.snake__coil {
+  transform-box: view-box;
+  transform-origin: 200px 282px;
+  animation:
+    intro-coil-tense 0.35s ease-in-out 1.9s forwards,
+    intro-coil-out 0.5s ease-in 2.25s forwards;
+}
+
+.snake__neck {
+  transform-box: view-box;
+  transform-origin: 200px 252px;
+  animation:
+    intro-neck-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.75s both,
+    intro-neck-tense 0.35s ease-in-out 1.9s forwards,
+    intro-neck-out 0.2s ease-in 2.25s forwards;
+}
+
+/* ---- head ---- */
+.snake__head {
+  transform-box: view-box;
+  transform-origin: 0 20px; /* mouth centre, in head coordinates */
+  animation:
+    intro-head-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s both,
+    intro-head-back 0.35s cubic-bezier(0.6, 0, 0.9, 0.4) 1.9s forwards,
+    intro-strike 0.55s cubic-bezier(0.6, 0.02, 0.95, 0.35) 2.25s forwards;
+}
+
+.snake__upper,
+.snake__lower,
+.snake__mouth,
+.snake__tongue {
+  transform-box: view-box;
+  transform-origin: 0 19px;
+}
+
+.snake__upper { animation: intro-jaw-up 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) 2.3s forwards; }
+.snake__lower { animation: intro-jaw-down 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) 2.3s forwards; }
+
+.snake__mouth {
+  opacity: 0;
+  transform: scaleY(0.05);
+  animation: intro-mouth-open 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) 2.3s forwards;
+}
+
+.snake__tongue {
+  transform: translateY(-28px);
+  animation: intro-flick 0.3s ease-in-out 1.3s 2, intro-tongue-in 0.1s linear 2.25s forwards;
+}
+
+.snake__eyes {
+  transform-box: view-box;
+  transform-origin: 0 -12px;
+  animation: intro-blink 0.18s ease-in-out 1.5s;
+}
+
+/* ---- impact ---- */
+.intro__maw {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, #6a1626 0%, #2a0710 70%);
+  animation: intro-fade-in 0.12s linear 2.72s forwards;
+}
+
+.intro__mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7vh;
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(14px, 2vw, 18px);
+  letter-spacing: 0.5em;
+  color: rgba(255, 255, 255, 0.85);
+  opacity: 0;
+  animation: intro-fade-in 0.5s ease-out 0.6s forwards, intro-scene-out 0.2s ease-in 2.1s forwards;
+}
+.intro__mark span { color: #f2c230; letter-spacing: 0.1em; margin-left: 0.4em; }
+
+/* ---- reveal wipe (the sign-in page's yellow stripes) ---- */
+.intro__wipe { position: absolute; inset: 0; pointer-events: none; }
+.intro__wipe span {
+  position: absolute;
+  top: -15%;
+  bottom: -15%;
+  width: 24vw;
+  background: #f2c230;
+  transform: translateX(-160vw) skewX(-16deg);
+  animation: intro-wipe 0.75s cubic-bezier(0.7, 0, 0.25, 1) forwards;
+}
+.intro__wipe span:nth-child(1) { left: 0;    animation-delay: 2.90s; }
+.intro__wipe span:nth-child(2) { left: 20vw; animation-delay: 2.95s; width: 10vw; }
+.intro__wipe span:nth-child(3) { left: 34vw; animation-delay: 3.00s; }
+.intro__wipe span:nth-child(4) { left: 62vw; animation-delay: 3.05s; width: 8vw; }
+.intro__wipe span:nth-child(5) { left: 74vw; animation-delay: 3.10s; width: 30vw; }
+
+.intro__skip {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 2;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.8);
+  font: 600 12px var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+/* fades with the scene; the clock starts when a scene starts (not while the clip loads) */
+.intro--svg .intro__skip,
+.intro--real .intro__skip { animation: intro-scene-out 0.2s ease-in 3.15s forwards; }
+.intro__skip:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.intro__skip:focus-visible { outline: 2px solid #f2c230; outline-offset: 2px; }
+
+/* ---- keyframes ---- */
+@keyframes intro-draw { to { stroke-dashoffset: 0; } }
+@keyframes intro-coil-tense { from { transform: none; } to { transform: scale(0.96); } }
+@keyframes intro-neck-rise { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes intro-neck-tense { from { transform: none; } to { transform: scaleY(0.88); } }
+@keyframes intro-neck-out { to { opacity: 0; } }
+@keyframes intro-tongue-in { to { transform: translateY(-28px); opacity: 0; } }
+@keyframes intro-coil-out { from { transform: scale(0.96); opacity: 1; } to { transform: scale(1.7) translateY(40px); opacity: 0; } }
+@keyframes intro-head-in { from { opacity: 0; transform: translateY(60px) scale(0.5); } to { opacity: 1; transform: none; } }
+@keyframes intro-head-back { from { transform: none; } to { transform: translateY(9px) scale(0.8); } }
+@keyframes intro-strike { from { transform: translateY(9px) scale(0.8); } to { transform: translateY(-6px) scale(16); } }
+@keyframes intro-jaw-up { to { transform: translateY(-17px); } }
+@keyframes intro-jaw-down { to { transform: translateY(19px) scaleY(1.25); } }
+@keyframes intro-mouth-open { to { opacity: 1; transform: scaleY(1); } }
+@keyframes intro-flick {
+  0%, 100% { transform: translateY(-28px); }
+  45%, 60% { transform: translateY(0); }
+}
+@keyframes intro-blink { 50% { transform: scaleY(0.1); } }
+@keyframes intro-fade-in { to { opacity: 1; } }
+@keyframes intro-scene-out { to { opacity: 0; visibility: hidden; } }
+@keyframes intro-wipe { to { transform: translateX(170vw) skewX(-16deg); } }
+@keyframes intro-shake {
+  0%, 100% { transform: none; }
+  20% { transform: translate(-7px, 4px); }
+  40% { transform: translate(6px, -5px); }
+  60% { transform: translate(-4px, 3px); }
+  80% { transform: translate(3px, -2px); }
+}
+
+/* ---- gentle variant (devices asking for reduced motion) ----
+   The snake still coils, rears, flicks its tongue and opens its jaws (a hiss), but there is no
+   lunge at the camera, no screen shake and no sweeping wipe: it simply fades to the page.
+   0-1000 coil · 750 neck · 900 head · 1300-1900 tongue · 1950-2250 hiss · 2400-2900 fade */
+.intro--gentle .intro__stage { animation: none; }
+.intro--gentle .snake__coil { animation: none; }
+.intro--gentle .snake__neck { animation: intro-neck-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.75s both; }
+.intro--gentle .snake__head { animation: intro-head-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s both; }
+.intro--gentle .snake__tongue { animation: intro-flick 0.3s ease-in-out 1.3s 2; }
+.intro--gentle .snake__upper,
+.intro--gentle .snake__lower,
+.intro--gentle .snake__mouth { animation-delay: 1.95s; }
+.intro--gentle .intro__maw,
+.intro--gentle .intro__wipe { display: none; }
+.intro--gentle .intro__mark { animation: intro-fade-in 0.5s ease-out 0.6s forwards; }
+.intro--gentle .intro__scene { animation: intro-scene-out 0.5s ease 2.4s forwards; }
+.intro--gentle .intro__skip { animation: intro-scene-out 0.3s ease-in 2.4s forwards; }
+
+/* ================================================================ REAL FOOTAGE
+   Timeline (ms) for the full variant, from the moment the clip starts playing:
+   0-500     fade up from black, letterbox bars close in
+   0-2450    slow push-in on the eyes (tongue flicks ~1750-2350)
+   2450      CUT: footage freezes, violent punch-in with blur, white flash, shake
+   2600      the bite: fangs slam shut on the screen over a dark-red maw
+   2900-3950 yellow stripe wipe reveals the page */
+.real {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #05070f;
+}
+.intro--real .real { animation: intro-scene-out 0.3s ease-in 3.15s forwards; }
+
+.real__stage { position: absolute; inset: 0; }
+.real__reel { position: absolute; inset: 0; transform-origin: 41% 47%; }
+.real__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 41% 47%;
+  filter: saturate(0.82) contrast(1.14) brightness(0.88);
+  opacity: 0;
+}
+.intro--real .real__video { animation: intro-fade-in 0.5s ease-out forwards; }
+
+/* colour grade + vignette, pulling the footage toward the Bish navy */
+.real__grade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 42% 47%, transparent 30%, rgba(5, 7, 15, 0.88) 100%),
+    linear-gradient(rgba(20, 26, 46, 0.28), rgba(20, 26, 46, 0.28));
+}
+
+.real__bars i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10vh;
+  background: #000;
+  transform: scaleY(0);
+}
+.real__bars i:first-child { top: 0; transform-origin: top; }
+.real__bars i:last-child { bottom: 0; transform-origin: bottom; }
+.intro--real .real__bars i { animation: real-bars 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s forwards; }
+
+.real__loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: 0.5em;
+  color: rgba(255, 255, 255, 0.55);
+  animation: real-breathe 1.2s ease-in-out infinite;
+}
+
+.real__mark { bottom: 13vh; animation: intro-fade-in 0.4s ease-out 0.4s forwards, intro-scene-out 0.2s ease-in 2.2s forwards; }
+
+/* ---- the strike (full variant only) ---- */
+.intro--real.intro--full .real__reel {
+  animation:
+    real-push 2.45s cubic-bezier(0.35, 0, 0.75, 1) both,
+    real-punch 0.2s cubic-bezier(0.7, 0, 1, 0.5) 2.45s forwards;
+}
+.intro--real.intro--full .real__stage { animation: intro-shake 0.36s linear 2.45s; }
+
+.real__flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.intro--real.intro--full .real__flash { animation: real-flash 0.34s ease-out 2.45s forwards; }
+
+.real__maw {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 52%, #6a1626 0%, #2a0710 70%);
+}
+.intro--real.intro--full .real__maw { animation: intro-fade-in 0.12s linear 2.58s forwards; }
+
+.bite { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bite__upper, .bite__lower { transform-box: fill-box; }
+.bite__upper { transform: translateY(-101%); }
+.bite__lower { transform: translateY(101%); }
+.intro--real.intro--full .bite__upper { animation: real-bite 0.16s cubic-bezier(0.6, 0, 0.4, 1) 2.6s forwards; }
+.intro--real.intro--full .bite__lower { animation: real-bite 0.16s cubic-bezier(0.6, 0, 0.4, 1) 2.62s forwards; }
+
+/* ---- gentle (reduced motion): the real snake stares and flicks its tongue, then fades. No push,
+   punch, flash, shake or bite. ---- */
+.intro--real.intro--gentle .real { animation: intro-scene-out 0.5s ease 2.5s forwards; }
+.intro--real.intro--gentle .real__flash,
+.intro--real.intro--gentle .real__maw,
+.intro--real.intro--gentle .bite { display: none; }
+.intro--real.intro--gentle .real__mark { animation: intro-fade-in 0.5s ease-out 0.4s forwards; }
+
+@keyframes real-bars { to { transform: scaleY(1); } }
+@keyframes real-push { from { transform: scale(1.04); } to { transform: scale(1.34); } }
+@keyframes real-punch {
+  from { transform: scale(1.34); filter: blur(0); }
+  60% { filter: blur(7px); }
+  to { transform: scale(5.5); filter: blur(3px); }
+}
+@keyframes real-flash { 0% { opacity: 0; } 14% { opacity: 0.92; } 100% { opacity: 0; } }
+@keyframes real-bite { to { transform: translateY(0); } }
+@keyframes real-breathe { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.7; } }
+
+/* Portrait screens see a narrow slice of the 16:9 clip: centre it on eye + snout, not just the eye. */
+@media (max-aspect-ratio: 1/1) {
+  .real__reel { transform-origin: 53% 47%; }
+  .real__video { object-position: 53% 47%; }
+}

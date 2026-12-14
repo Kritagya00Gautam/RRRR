@@ -1,0 +1,22 @@
+// Bish's own town list, used to name where someone is without any reverse-geocoding service.
+export const TOWNS = [
+  { name: "Tikapur", district: "Kailali", lat: 28.528, lon: 81.118 },
+  { name: "Lamki", district: "Kailali", lat: 28.628, lon: 81.2 },
+  { name: "Dhangadhi", district: "Kailali", lat: 28.7, lon: 80.59 },
+  { name: "Bharatpur", district: "Chitwan", lat: 27.683, lon: 84.434 },
+  { name: "Ratnanagar", district: "Chitwan", lat: 27.618, lon: 84.508 },
+  { name: "Nepalgunj", district: "Banke", lat: 28.05, lon: 81.617 },
+  { name: "Butwal", district: "Rupandehi", lat: 27.7, lon: 83.448 },
+  { name: "Birgunj", district: "Parsa", lat: 27.012, lon: 84.877 },
+  { name: "Janakpur", district: "Dhanusha", lat: 26.729, lon: 85.925 },
+  { name: "Biratnagar", district: "Morang", lat: 26.455, lon: 87.273 },
+  { name: "Dharan", district: "Sunsari", lat: 26.812, lon: 87.283 },
+  { name: "Damak", district: "Jhapa", lat: 26.66, lon: 87.7 },
+  { name: "Rajbiraj", district: "Saptari", lat: 26.541, lon: 86.749 },
+  { name: "Gulariya", district: "Bardiya", lat: 28.206, lon: 81.35 },
+  { name: "Mahendranagar", district: "Kanchanpur", lat: 28.963, lon: 80.178 },
+  { name: "Tulsipur", district: "Dang", lat: 28.131, lon: 82.297 },
+  { name: "Pokhara", district: "Kaski", lat: 28.21, lon: 83.985 },
+  { name: "Dadeldhura", district: "Dadeldhura", lat: 29.298, lon: 80.58 },
+  { name: "Kathmandu", district: "Kathmandu", lat: 27.7172, lon: 85.324 },
+];

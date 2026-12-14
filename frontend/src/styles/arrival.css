@@ -1,0 +1,180 @@
+/* Post-sign-in "you are here" globe. */
+.arrival {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #1d2540 0%, #0a0d18 75%);
+  color: #fff;
+  font-family: var(--font-body);
+}
+
+/* .arrival prefix: maplibre-gl.css (loaded later) sets .maplibregl-map { position: relative },
+   which would collapse this container to 0px tall. */
+.arrival .arrival__map { position: absolute; inset: 0; animation: arrival-fade 1.2s ease-out both; }
+.arrival--nomap .arrival__map { display: none; }
+
+/* readable text over any map, without hiding it */
+.arrival__vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, rgba(10, 13, 24, 0.92) 0%, rgba(10, 13, 24, 0.35) 38%, transparent 60%),
+    linear-gradient(to bottom, rgba(10, 13, 24, 0.7) 0%, transparent 18%);
+}
+
+.arrival__top {
+  position: absolute;
+  top: 24px;
+  left: 32px;
+  right: 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+.arrival__logo {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 26px;
+  letter-spacing: -0.5px;
+}
+
+.arrival__card {
+  position: absolute;
+  left: 32px;
+  bottom: 40px;
+  width: min(460px, calc(100vw - 32px));
+  animation: arrival-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both;
+}
+
+.arrival__eyebrow {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--yellow);
+}
+
+.arrival__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(38px, 6vw, 64px);
+  line-height: 0.98;
+  letter-spacing: -1.6px;
+  animation: arrival-title 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.arrival__subtitle {
+  margin: 10px 0 0;
+  font-size: 18px;
+  color: rgba(255, 255, 255, 0.75);
+  animation: arrival-title 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s both;
+}
+
+.arrival__dots { display: inline-flex; gap: 6px; margin-left: 10px; vertical-align: middle; }
+.arrival__dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--yellow);
+  animation: arrival-dot 1s ease-in-out infinite;
+}
+.arrival__dots i:nth-child(2) { animation-delay: 0.15s; }
+.arrival__dots i:nth-child(3) { animation-delay: 0.3s; }
+
+.arrival__stock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.85);
+  animation: arrival-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s both;
+}
+.arrival__stock strong { color: #fff; }
+.arrival__stock-dot { width: 10px; height: 10px; border-radius: 50%; background: #2ecc8a; box-shadow: 0 0 0 4px rgba(46, 204, 138, 0.25); }
+
+.arrival__enter {
+  margin-top: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--yellow);
+  color: var(--navy);
+  font: 700 16px var(--font-body);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.arrival__enter span { transition: transform 0.2s; }
+.arrival__enter:hover { box-shadow: 0 10px 30px rgba(242, 194, 48, 0.35); transform: translateY(-1px); }
+.arrival__enter:hover span { transform: translateX(4px); }
+.arrival__enter:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+.arrival__privacy { margin: 14px 0 0; font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+
+/* ---- markers (root .arrival-marker is positioned by MapLibre; animate the child) ---- */
+.arrival-marker { width: 0; height: 0; }
+.arrival-marker > div { transform: translate(-50%, -50%); }
+.arrival-pin {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--yellow);
+  border: 4px solid var(--navy);
+  box-shadow: 0 0 0 2px var(--yellow), 0 8px 20px rgba(0, 0, 0, 0.5);
+  animation: arrival-drop 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) 4.4s both;
+}
+.arrival-pin span,
+.arrival-stock span {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 3px solid var(--yellow);
+  animation: arrival-pulse 1.8s ease-out 5s infinite;
+}
+.arrival-stock {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #2ecc8a;
+  border: 3px solid var(--navy);
+  animation: arrival-drop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 4.9s both;
+}
+.arrival-stock span { border-color: #2ecc8a; animation-delay: 5.4s; }
+
+.arrival .maplibregl-ctrl-attrib { background: rgba(10, 13, 24, 0.6); color: rgba(255, 255, 255, 0.7); font-size: 11px; }
+.arrival .maplibregl-ctrl-attrib a { color: rgba(255, 255, 255, 0.85); }
+
+@keyframes arrival-fade { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes arrival-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes arrival-title { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes arrival-dot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-5px); } }
+@keyframes arrival-drop { from { opacity: 0; transform: translate(-50%, calc(-50% - 60px)) scale(0.6); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@keyframes arrival-pulse { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(3.2); } }
+
+@media (max-width: 640px) {
+  .arrival__top { left: 16px; right: 16px; top: 16px; }
+  .arrival__card { left: 16px; bottom: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrival *, .arrival-pin, .arrival-stock, .arrival-pin span, .arrival-stock span {
+    animation: none !important;
+    transition: none !important;
+  }
+}
