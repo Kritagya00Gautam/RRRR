@@ -1,4 +1,6 @@
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, Navigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext.jsx";
+import { can } from "../lib/roles.js";
 import { api } from "../api/client.js";
 import { FacilityMap } from "../components/FacilityMap.jsx";
 import { Card, ErrorBox, Loading, PageHeader, SeverityBadge, SimBadge, StatCard } from "../components/ui.jsx";
@@ -13,6 +15,13 @@ async function load() {
 }
 
 export default function DashboardPage() {
+  const { user } = useAuth();
+  // Researchers can't read live stock: send them to the page they can use instead of an error.
+  if (!can(user?.role, "read_dashboard")) return <Navigate to="/app/forecast" replace />;
+  return <Dashboard />;
+}
+
+function Dashboard() {
   const navigate = useNavigate();
   const { data, error, loading } = useData(load);
   if (error) return <ErrorBox error={error} />;
@@ -24,6 +33,7 @@ export default function DashboardPage() {
   const verified = stocking.filter((f) => f.freshness === "verified" || f.freshness === "recent").length;
   const stockouts = stocking.filter((f) => f.status === "stockout").length;
   const expiring = risks.filter((r) => r.status !== "expired").reduce((s, r) => s + r.batch.usable, 0);
+  const verifiedShare = stocking.length ? verified / stocking.length : 0;
   const open = transfers.filter((t) => ["proposed", "approved", "dispatched"].includes(t.status)).length;
 
   return (
@@ -31,9 +41,9 @@ export default function DashboardPage() {
       <PageHeader title="National control tower" subtitle="Live antivenom stock, alerts and expiry risk."
                   actions={<SimBadge />} />
       <div className="stats">
-        <StatCard label="Usable vials" value={total} hint={`${stocking.length} facilities`} />
-        <StatCard label="Verified ≤ 72 h" value={pct(verified / stocking.length)} hint="Target ≥ 85% in season"
-                  tone={verified / stocking.length >= 0.85 ? "good" : "warn"} />
+        <StatCard label="Usable vials" value={total} hint={`${stocking.length} hospitals`} />
+        <StatCard label="Verified ≤ 72 h" value={pct(verifiedShare)} hint="Target ≥ 85% in season"
+                  tone={verifiedShare >= 0.85 ? "good" : "warn"} />
         <StatCard label="Stockouts" value={stockouts} tone={stockouts ? "bad" : "good"} />
         <StatCard label="Vials expiring ≤ 90 d" value={expiring} tone={expiring ? "warn" : undefined} />
         <StatCard label="Open transfers" value={open} />

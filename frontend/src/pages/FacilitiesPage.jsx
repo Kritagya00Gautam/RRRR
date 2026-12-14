@@ -26,7 +26,7 @@ export default function FacilitiesPage() {
 
   return (
     <>
-      <PageHeader title="Facilities" subtitle="Batch-level stock at every treatment centre." actions={<SimBadge />} />
+      <PageHeader title="Hospitals" subtitle="Antivenom stock at every hospital and treatment centre. Click a name for details." actions={<SimBadge />} />
       <div className="filters">
         <input className="input" placeholder="Search name, district or code" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="input" value={province} onChange={(e) => setProvince(e.target.value)}>
@@ -44,7 +44,7 @@ export default function FacilitiesPage() {
         <table className="table">
           <thead>
             <tr>
-              <th>Facility</th><th>District</th><th className="num">Usable</th><th className="num">Reserve</th>
+              <th>Hospital</th><th>District</th><th className="num">Usable</th><th className="num">Reserve</th>
               <th className="num">Quarantined</th><th>Status</th><th>Freshness</th><th>Cold chain</th>
             </tr>
           </thead>

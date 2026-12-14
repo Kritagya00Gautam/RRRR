@@ -2,15 +2,17 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { MODE, useBackendInfo } from "../api/client.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { Stripes } from "./ui.jsx";
+import { can } from "../lib/roles.js";
 
+// [path, label, exact match, capability needed to see it] (pages a role can't use are hidden)
 const NAV = [
-  ["/app", "Control tower", true],
-  ["/app/facilities", "Facilities"],
-  ["/app/redistribution", "Redistribution"],
-  ["/app/forecast", "Forecast & atlas"],
-  ["/app/alerts", "Alerts"],
-  ["/app/data-quality", "Data quality"],
-  ["/app/sms", "SMS simulator"],
+  ["/app", "Control tower", true, "read_dashboard"],
+  ["/app/facilities", "Hospitals", false, "read_dashboard"],
+  ["/app/redistribution", "Redistribution", false, "read_dashboard"],
+  ["/app/forecast", "Forecast & atlas", false, "read_forecast"],
+  ["/app/alerts", "Alerts", false, "read_dashboard"],
+  ["/app/data-quality", "Data quality", false, "read_dashboard"],
+  ["/app/sms", "SMS simulator", false, "report_stock"],
 ];
 
 export default function AppShell() {
@@ -25,7 +27,7 @@ export default function AppShell() {
           BISH
         </a>
         <nav className="nav" aria-label="Main">
-          {NAV.map(([to, label, end]) => (
+          {NAV.filter(([, , , cap]) => can(user?.role, cap)).map(([to, label, end]) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav__link ${isActive ? "is-active" : ""}`}>
               {label}
             </NavLink>
@@ -37,7 +39,7 @@ export default function AppShell() {
         <div className="sidebar__foot">
           <div className="user">
             <span className="user__name">{user?.name}</span>
-            <span className="user__role">{user?.role?.replace("_", " ")}</span>
+            <span className="user__role">{user?.role?.replaceAll("_", " ")}</span>
           </div>
           <button className="btn btn--ghost-light" onClick={() => { signOut(); navigate("/login"); }}>
             Sign out

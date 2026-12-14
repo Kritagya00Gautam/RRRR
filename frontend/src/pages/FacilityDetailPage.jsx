@@ -4,6 +4,8 @@ import { api, daysLeft, isExpired, PRODUCTS } from "../api/client.js";
 import { Card, Empty, ErrorBox, FreshnessBadge, Loading, PageHeader, SimBadge, StatCard, StatusBadge } from "../components/ui.jsx";
 import { date, hoursSince, mins, time } from "../lib/format.js";
 import { useData } from "../lib/useData.js";
+import { useAuth } from "../auth/AuthContext.jsx";
+import { can } from "../lib/roles.js";
 
 function batchState(b) {
   if (b.expiresAt == null || b.expiresAt === Infinity) return ["Unknown expiry", "muted"];
@@ -19,6 +21,8 @@ export default function FacilityDetailPage() {
   const { data: f, error, loading, reload } = useData(() => api.getFacility(id), [id]);
   const [qty, setQty] = useState(20);
   const [msg, setMsg] = useState(null);
+  const { user } = useAuth();
+  const canReport = can(user?.role, "report_stock");
 
   if (error) return <ErrorBox error={error} />;
   if (loading && !f) return <Loading />;
@@ -38,7 +42,7 @@ export default function FacilityDetailPage() {
 
   return (
     <>
-      <p className="crumbs"><Link className="link" to="/app/facilities">Facilities</Link> / {f.id}</p>
+      <p className="crumbs"><Link className="link" to="/app/facilities">Hospitals</Link> / {f.id}</p>
       <PageHeader
         title={f.name}
         subtitle={`${f.district}, ${f.province} · ${f.type.replace("_", " ")} · ${f.phone}`}
@@ -85,7 +89,7 @@ export default function FacilityDetailPage() {
           ) : <Empty>No stock recorded at this facility.</Empty>}
         </Card>
 
-        <Card title="Request emergency stock">
+        {canReport && <Card title="Request emergency stock">
           <form className="inline-form" onSubmit={request}>
             <label htmlFor="need-qty">Vials needed</label>
             <input id="need-qty" className="input" type="number" min="1" max="500" value={qty}
@@ -94,7 +98,7 @@ export default function FacilityDetailPage() {
           </form>
           <p className="muted small">Same as sending <code>NEED {qty}</code> by SMS. Donors never drop below their reserve.</p>
           {msg && <p className="note">{msg}</p>}
-        </Card>
+        </Card>}
 
         <Card title="Transfers">
           {f.transfers.length ? (

@@ -4,11 +4,13 @@
 //   * demo (default): in-browser SIMULATED store (store.js), no backend needed
 import { useEffect, useState } from "react";
 import * as store from "./store.js";
+import { can, deniedMessage } from "../lib/roles.js";
 
 const USE_API = ["1", "true", "yes"].includes(String(import.meta.env.VITE_USE_API || "").toLowerCase());
 const BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 export const MODE = USE_API ? "live" : "demo";
 const POLL_MS = 15000;
+const SERVER_DOWN = "Can't reach the Bish server. Start it by double-clicking start.bat, then try again.";
 
 async function http(path, { method = "GET", body } = {}) {
   let token = null;
@@ -17,14 +19,19 @@ async function http(path, { method = "GET", body } = {}) {
   } catch {
     /* storage unavailable */
   }
-  const res = await fetch(`${BASE}/api/v1${path}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch(`${BASE}/api/v1${path}`, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error(SERVER_DOWN);
+  }
   if (res.status === 401 && !path.startsWith("/auth/")) {
     window.dispatchEvent(new Event("bish:unauthorized"));
   }
@@ -35,7 +42,8 @@ async function http(path, { method = "GET", body } = {}) {
       if (typeof j.detail === "string") msg = j.detail;
       else if (Array.isArray(j.detail)) msg = j.detail.map((d) => d.msg).join("; ");
     } catch {
-      /* not JSON */
+      // Not JSON: when the backend is off, the Vite dev proxy answers 500/502/503/504 with no JSON body.
+      if (res.status >= 500) msg = SERVER_DOWN;
     }
     throw new Error(msg);
   }
@@ -66,6 +74,74 @@ export function useBackendInfo() {
   return info;
 }
 
+// ---- offline demo accounts (mirror the backend's seeded demo users, see README)
+// Without this, the offline demo used to let ANY email + password in as a provincial officer.
+export const DEMO_PASSWORD = "bish-demo-2026";
+export const DEMO_ACCOUNTS = [
+  { email: "officer@bish.demo", name: "Provincial officer", role: "provincial_officer" },
+  { email: "admin@bish.demo", name: "National admin", role: "national_admin" },
+  { email: "incharge@bish.demo", name: "Facility in-charge", role: "facility_incharge" },
+  { email: "researcher@bish.demo", name: "Researcher", role: "researcher" },
+];
+const LOCAL_USERS = "bish.demoUsers";
+const BAD_LOGIN = "Email or password is incorrect.";
+
+async function digest(text) {
+  // crypto.subtle only exists on https / localhost; elsewhere fall back to a tagged plain value.
+  if (!globalThis.crypto?.subtle) return `plain:${text}`;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function readLocalUsers() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_USERS)) || {};
+  } catch {
+    return {};
+  }
+}
+
+export async function demoLogin(email, password) {
+  const key = String(email || "").trim().toLowerCase();
+  if (!key || !password) throw new Error("Email and password are required.");
+  const seeded = DEMO_ACCOUNTS.find((a) => a.email === key);
+  if (seeded) {
+    if (password !== DEMO_PASSWORD) throw new Error(BAD_LOGIN);
+    return { token: "demo", user: { ...seeded, facilityId: null, province: null } };
+  }
+  const local = readLocalUsers()[key];
+  if (!local || local.hash !== (await digest(`${key}:${password}`))) throw new Error(BAD_LOGIN);
+  return { token: "demo", user: local.user };
+}
+
+export async function demoSignup(name, email, password) {
+  const key = String(email || "").trim().toLowerCase();
+  const users = readLocalUsers();
+  if (users[key] || DEMO_ACCOUNTS.some((a) => a.email === key)) {
+    throw new Error("An account with this email already exists.");
+  }
+  // Same rule as the backend: new accounts are read-only viewers until an admin assigns a role.
+  const user = { email: key, name: name.trim(), role: "viewer", facilityId: null, province: null };
+  users[key] = { hash: await digest(`${key}:${password}`), user };
+  try {
+    localStorage.setItem(LOCAL_USERS, JSON.stringify(users));
+  } catch {
+    /* storage unavailable: account lasts for this session only */
+  }
+  return { token: "demo", user };
+}
+
+// Offline demo: enforce the same role rules as the server (it used to let any role do anything).
+export function demoRequire(capability) {
+  let role = null;
+  try {
+    role = JSON.parse(sessionStorage.getItem("bish.user"))?.role ?? null;
+  } catch {
+    /* storage unavailable */
+  }
+  if (!can(role, capability)) throw new Error(deniedMessage(role));
+}
+
 const enrich = (f) => ({
   ...f,
   usable: store.usable(f),
@@ -85,22 +161,23 @@ export const api = {
 
   async login(email, password) {
     if (MODE === "live") return http("/auth/login", { method: "POST", body: { email, password } });
-    if (!email || !password) throw new Error("Email and password are required.");
-    return { token: "demo", user: { email, name: email.split("@")[0], role: "provincial_officer" } };
+    return demoLogin(email, password);
   },
 
   async signup(name, email, password) {
     if (MODE === "live") return http("/auth/signup", { method: "POST", body: { name, email, password } });
-    return { token: "demo", user: { email, name, role: "provincial_officer" } };
+    return demoSignup(name, email, password);
   },
 
   async listFacilities() {
     if (MODE === "live") return http("/facilities");
+    demoRequire("read_dashboard");
     return store.state.facilities.map(enrich);
   },
 
   async getFacility(id) {
     if (MODE === "live") return http(`/facilities/${encodeURIComponent(id)}/stock`);
+    demoRequire("read_dashboard");
     const f = store.state.facilities.find((x) => x.id === id);
     if (!f) throw new Error("Facility not found");
     return {
@@ -133,31 +210,37 @@ export const api = {
 
   async alerts() {
     if (MODE === "live") return http("/alerts");
+    demoRequire("read_dashboard");
     return store.alerts();
   },
 
   async expiryRisks() {
     if (MODE === "live") return http("/expiry/risks");
+    demoRequire("read_dashboard");
     return store.expiryRisks();
   },
 
   async transfers() {
     if (MODE === "live") return http("/transfers");
+    demoRequire("read_dashboard");
     return [...store.state.transfers].reverse();
   },
 
   async generatePlan() {
     if (MODE === "live") return http("/redistribution/plan", { method: "POST" });
+    demoRequire("plan");
     return store.generatePlan();
   },
 
   async advanceTransfer(id, next) {
     if (MODE === "live") return http(`/transfers/${id}/${next}`, { method: "POST" });
+    demoRequire("manage_transfers");
     return store.advanceTransfer(id, next);
   },
 
   async forecast() {
     if (MODE === "live") return http("/forecast");
+    demoRequire("read_forecast");
     return {
       districts: store.state.districts,
       leaderboard: store.LEADERBOARD,
@@ -168,22 +251,26 @@ export const api = {
 
   async setDemandParams(p) {
     if (MODE === "live") return http("/forecast/demand-params", { method: "POST", body: p });
+    demoRequire("plan");
     store.setDemand(p);
     return store.state.demand;
   },
 
   async dataQuality() {
     if (MODE === "live") return http("/data-quality");
+    demoRequire("read_dashboard");
     return store.dataQuality();
   },
 
   async sendSms(facilityId, text) {
     if (MODE === "live") return http("/sms/simulate", { method: "POST", body: { facilityId, text } });
+    demoRequire("report_stock");
     return store.handleSms(facilityId, text);
   },
 
   async smsLog() {
     if (MODE === "live") return http("/sms/log");
+    demoRequire("read_dashboard");
     return store.state.events.slice(0, 50);
   },
 };

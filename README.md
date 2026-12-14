@@ -9,13 +9,25 @@ backend/   bish_api: FastAPI service wrapping bish_core (REST API + SMS webhook)
 frontend/  React (Vite) app: public locator + control-tower dashboard
 ```
 
-## Run it
+## Quickest way: double-click `start.bat` (Windows)
+
+It builds the website, starts the server and opens http://localhost:8000/login. On the sign-in page, open **Demo accounts** and click one to fill the form. Close the window to stop the server. To change the port, set `BISH_PORT` (for example `set BISH_PORT=8010`). The forecast trains in the background for about 1 minute after start.
+
+> On this machine plain `python` may be a different install with no packages. `start.bat` picks `py -3.10` automatically. Do the same if you run things by hand.
+
+You stay signed in when the server restarts. On first run, `start.bat` creates a private signing key in `.bish-secret` (ignored by git) and reuses it. Delete that file to sign everyone out. Accounts made with **Create account** still reset on restart unless `BISH_DATA_DIR` is set.
+
+Each role only sees the pages and buttons it can use. The offline demo follows the same rules as the server.
+
+Signing in needs a real account. A random email and password are rejected. **Create account** makes a read-only *viewer*. An admin must give it a role (`PATCH /api/v1/users/{email}/role`) before it can plan transfers or send SMS reports.
+
+## Run it by hand (two terminals, for development)
 
 **1. Backend** (Python 3.10+; needs numpy, pandas, scipy, scikit-learn, xgboost, fastapi, uvicorn)
 
 ```bash
 cd backend
-BISH_SECRET=change-me python -m uvicorn bish_api.main:app --port 8000
+BISH_SECRET=change-me py -3.10 -m uvicorn bish_api.main:app --port 8000
 ```
 
 * API docs: http://localhost:8000/docs

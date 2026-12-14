@@ -3,6 +3,8 @@ import { api } from "../api/client.js";
 import { Card, Empty, ErrorBox, Loading, PageHeader, SimBadge } from "../components/ui.jsx";
 import { date, mins } from "../lib/format.js";
 import { useData } from "../lib/useData.js";
+import { useAuth } from "../auth/AuthContext.jsx";
+import { can } from "../lib/roles.js";
 
 const TABS = [
   ["proposed", "Proposed"],
@@ -31,6 +33,9 @@ export default function RedistributionPage() {
   }));
   const [tab, setTab] = useState("proposed");
   const [notice, setNotice] = useState(null);
+  const { user } = useAuth();
+  const canPlan = can(user?.role, "plan");
+  const canManage = can(user?.role, "manage_transfers");
 
   if (error) return <ErrorBox error={error} />;
   if (loading && !data) return <Loading />;
@@ -41,10 +46,15 @@ export default function RedistributionPage() {
   const count = (s) => data.transfers.filter((t) => (s === "done" ? ["received", "cancelled", "failed"].includes(t.status) : t.status === s)).length;
 
   const generate = async () => {
-    const n = await api.generatePlan();
-    reload();
-    setNotice({ tone: "info", text: n ? `${n} new transfer(s) proposed.` : "No new transfers needed right now." });
-    setTab("proposed");
+    try {
+      const n = await api.generatePlan();
+      reload();
+      setNotice({ tone: "info", text: n ? `${n} new transfer(s) proposed.` : "No new transfers needed right now." });
+      setTab("proposed");
+    } catch (e) {
+      // e.g. a read-only account: say why instead of silently doing nothing
+      setNotice({ tone: "bad", text: e.message });
+    }
   };
 
   const act = async (t, next) => {
@@ -62,7 +72,7 @@ export default function RedistributionPage() {
       <PageHeader
         title="Redistribution"
         subtitle="Smart reverse pooling: emergency moves, expiry prevention and pre-season rebalancing."
-        actions={<><SimBadge /><button className="btn" onClick={generate}>Generate plan</button></>}
+        actions={<><SimBadge />{canPlan && <button className="btn" onClick={generate}>Generate plan</button>}</>}
       />
       <div className="rules">
         <span>✔ Donors keep their minimum reserve</span>
@@ -101,7 +111,7 @@ export default function RedistributionPage() {
                       <td><span className={`badge badge--${tone}`}>{label}</span>
                         {tab === "done" && <div className="muted small">{t.status}</div>}</td>
                       <td className="actions">
-                        {(NEXT[t.status] || []).map(([next, text, cls]) => (
+                        {(canManage ? NEXT[t.status] || [] : []).map(([next, text, cls]) => (
                           <button key={next} className={`btn ${cls}`} onClick={() => act(t, next)}>{text}</button>
                         ))}
                       </td>
@@ -112,7 +122,7 @@ export default function RedistributionPage() {
             </table>
           </div>
         ) : (
-          <Empty>{tab === "proposed" ? "No proposals. Click “Generate plan” to run the engine." : "Nothing here."}</Empty>
+          <Empty>{tab === "proposed" ? canPlan ? "No proposals. Click “Generate plan” to run the engine." : "No proposals right now." : "Nothing here."}</Empty>
         )}
       </Card>
     </>

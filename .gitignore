@@ -10,3 +10,6 @@ coverage/
 **/.env
 **/.env.*
 !**/.env.example
+
+# local session-signing key made by start.bat
+.bish-secret

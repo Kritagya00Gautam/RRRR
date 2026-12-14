@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from bish_core.transfers import TransitionError
@@ -39,6 +40,8 @@ def create_app(settings: Settings | None = None, state=None) -> FastAPI:
     app.state.bish = state
     app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_credentials=False,
                        allow_methods=["GET", "POST", "PATCH"], allow_headers=["Authorization", "Content-Type"])
+    # Compress responses: the map library is ~1.1 MB raw but ~0.3 MB gzipped.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     @app.exception_handler(TransitionError)
     async def transition_error(_: Request, exc: TransitionError):
@@ -87,7 +90,11 @@ def _mount_frontend(app: FastAPI) -> None:
             raise HTTPException(404)
         target = (root / path).resolve()
         if path and target.is_file() and root in target.parents:
-            return FileResponse(target)
+            # Vite puts a content hash in every file name under assets/, so the browser can keep them
+            # for a year: the big map files download once, not on every visit.
+            immutable = path.startswith("assets/")
+            return FileResponse(target, headers={"Cache-Control": "public, max-age=31536000, immutable"}
+                                if immutable else None)
         return FileResponse(index)
 
     log.info("Serving frontend from %s", dist)

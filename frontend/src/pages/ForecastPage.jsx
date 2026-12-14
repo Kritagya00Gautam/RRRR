@@ -5,6 +5,8 @@ import { DistrictMap } from "../components/FacilityMap.jsx";
 import { Card, ErrorBox, Loading, PageHeader, SimBadge } from "../components/ui.jsx";
 import { monthLabel, num, pct } from "../lib/format.js";
 import { useData } from "../lib/useData.js";
+import { useAuth } from "../auth/AuthContext.jsx";
+import { can } from "../lib/roles.js";
 
 const METRICS = {
   p50: "Bites — P50 forecast",
@@ -17,6 +19,8 @@ const METRICS = {
 
 export default function ForecastPage() {
   const { data, error, loading, reload } = useData(() => api.forecast());
+  const { user } = useAuth();
+  const canPlan = can(user?.role, "plan");
   const [monthIdx, setMonthIdx] = useState(null);
   const [metric, setMetric] = useState("p50");
   const [selected, setSelected] = useState(null);
@@ -144,12 +148,13 @@ export default function ForecastPage() {
 
         <Card title="Vial demand assumptions">
           <p className="muted small">Set these from the national guideline and local hospital records. Bish never hard-codes clinical doses.</p>
+          {!canPlan && <p className="muted small">Only provincial officers and admins can change these.</p>}
           <div className="inline-form">
             <label htmlFor="penv">Share of bites needing antivenom</label>
-            <input id="penv" className="input" type="number" step="0.05" min="0" max="1" value={demand.pEnvenomed}
+            <input id="penv" className="input" type="number" step="0.05" min="0" max="1" value={demand.pEnvenomed} disabled={!canPlan}
                    onChange={(e) => api.setDemandParams({ pEnvenomed: Math.min(1, Math.max(0, Number(e.target.value))) }).then(reload)} />
             <label htmlFor="vpc">Mean vials per treated case</label>
-            <input id="vpc" className="input" type="number" step="1" min="1" value={demand.vialsPerCase}
+            <input id="vpc" className="input" type="number" step="1" min="1" value={demand.vialsPerCase} disabled={!canPlan}
                    onChange={(e) => api.setDemandParams({ vialsPerCase: Math.max(1, Number(e.target.value)) }).then(reload)} />
           </div>
         </Card>

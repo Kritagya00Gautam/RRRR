@@ -17,6 +17,7 @@ export default function SmsSimulatorPage() {
   const [chosen, setFacilityId] = useState("KAI-07");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sendError, setSendError] = useState(null);
 
   if (error) return <ErrorBox error={error} />;
   if (loading && !data) return <Loading />;
@@ -29,10 +30,13 @@ export default function SmsSimulatorPage() {
     const body = (msg ?? text).trim();
     if (!body) return;
     setBusy(true);
+    setSendError(null);
     try {
       await api.sendSms(facilityId, body);
       setText("");
       reload();
+    } catch (e) {
+      setSendError(e); // previously swallowed: the message just vanished with no reason given
     } finally {
       setBusy(false);
     }
@@ -70,6 +74,7 @@ export default function SmsSimulatorPage() {
               <button className="btn btn--small" disabled={busy || !text.trim()}>Send</button>
             </form>
           </div>
+          {sendError && <ErrorBox error={sendError} />}
           <div className="chips">
             {QUICK.map((q) => <button key={q} className="chip" onClick={() => send(q)} disabled={busy}>{q}</button>)}
           </div>

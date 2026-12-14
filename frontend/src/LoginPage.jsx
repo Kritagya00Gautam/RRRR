@@ -1,6 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, useBackendInfo } from "./api/client.js";
 import "./LoginPage.css";
+
+const ROLE_LABEL = {
+  provincial_officer: "Provincial officer",
+  national_admin: "National admin",
+  facility_incharge: "Hospital in-charge",
+  researcher: "Researcher",
+};
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -45,6 +53,15 @@ export default function LoginPage({ onSubmit }) {
   const [status, setStatus] = useState({ type: "idle", message: "" });
 
   const isSignup = mode === "signup";
+  const info = useBackendInfo();
+  const showDemo = info?.demo && !info?.unreachable;
+
+  const fillDemoAccount = (email) => {
+    setMode("signin");
+    setValues((v) => ({ ...v, email, password: DEMO_PASSWORD }));
+    setErrors({});
+    setStatus({ type: "idle", message: "" });
+  };
 
   const switchMode = (next) => {
     setMode(next);
@@ -88,13 +105,16 @@ export default function LoginPage({ onSubmit }) {
           </a>
           <div className="hero__copy">
             <h1>
-              Sharp things,
+              Antivenom,
               <br />
-              handled with
+              where the
               <br />
-              care.
+              bite happens.
             </h1>
-            <p>Sign in to see your saved work, messages and settings exactly where you left them.</p>
+            <p>
+              For health workers and officers: track antivenom stock at every hospital, move vials before they
+              run out or expire, and see where the next snakebite season will hit.
+            </p>
           </div>
         </div>
         <svg
@@ -140,8 +160,15 @@ export default function LoginPage({ onSubmit }) {
             <p className="lead">
               {isSignup
                 ? "Set up your BISH account in a few seconds."
-                : "Enter your email and password to continue."}
+                : "Sign in to the antivenom control tower."}
             </p>
+
+            {info?.unreachable && (
+              <p className="server-down" role="alert">
+                The Bish server isn't running, so sign-in won't work. Start it by double-clicking{" "}
+                <strong>start.bat</strong>.
+              </p>
+            )}
 
             {isSignup && (
               <Field
@@ -180,10 +207,21 @@ export default function LoginPage({ onSubmit }) {
               onChange={handleChange}
               error={errors.password}
               action={
+                // There is no password-reset page (the old link led to "Page not found"):
+                // explain what to do instead.
                 !isSignup && (
-                  <a className="link link--small" href="/forgot-password">
+                  <button
+                    type="button"
+                    className="link link--small link--button"
+                    onClick={() =>
+                      setStatus({
+                        type: "error",
+                        message: "Ask your national admin to reset your password.",
+                      })
+                    }
+                  >
                     Forgot password?
-                  </a>
+                  </button>
                 )
               }
             />
@@ -212,6 +250,26 @@ export default function LoginPage({ onSubmit }) {
                 {isSignup ? "Sign in" : "Create an account"}
               </button>
             </p>
+            {isSignup && (
+              <p className="switch">New accounts can view data only, until an admin gives them a role.</p>
+            )}
+
+            {showDemo && (
+              <details className="demo-accounts">
+                <summary>Demo accounts (click one to fill the form)</summary>
+                <ul>
+                  {DEMO_ACCOUNTS.map((a) => (
+                    <li key={a.email}>
+                      <button type="button" className="link link--button" onClick={() => fillDemoAccount(a.email)}>
+                        {a.email}
+                      </button>
+                      <span>{ROLE_LABEL[a.role]}</span>
+                    </li>
+                  ))}
+                </ul>
+                Password: <code>{DEMO_PASSWORD}</code>
+              </details>
+            )}
           </form>
         </div>
       </section>

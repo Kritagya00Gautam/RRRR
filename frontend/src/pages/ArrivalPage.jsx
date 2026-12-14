@@ -224,6 +224,9 @@ export default function ArrivalPage() {
         <button className="arrival__enter" onClick={() => navigate("/app")}>
           Enter control tower <span aria-hidden="true">→</span>
         </button>
+        <button className="arrival__enter arrival__enter--secondary" onClick={() => navigate("/app/facilities")}>
+          See hospitals <span aria-hidden="true">→</span>
+        </button>
         <p className="arrival__privacy">Your location stays in this browser. Map tiles load from OpenFreeMap.</p>
       </section>
     </div>

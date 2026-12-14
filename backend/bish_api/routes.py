@@ -65,9 +65,9 @@ def signup(body: SignupIn, state=Depends(get_state)):
     with state.lock:
         if email in state.users:
             raise HTTPException(409, "An account with this email already exists.")
-        # Real deployments: new accounts are read-only until an admin assigns a role.
-        role = "provincial_officer" if state.settings.demo else "viewer"
-        user = User(email, body.name.strip(), role, hash_password(body.password))
+        # New accounts are always read-only until an admin assigns a role (PATCH /users/{email}/role).
+        # Self-signup must never grant officer powers, demo or not: use the seeded demo accounts for that.
+        user = User(email, body.name.strip(), "viewer", hash_password(body.password))
         state.users[email] = user
         persistence.save(state)
     return _session(state, user)

@@ -55,6 +55,16 @@ def test_login_signup_and_rbac(client):
     assert client.get("/api/v1/auth/me", headers=researcher).json()["role"] == "researcher"
 
 
+def test_unknown_login_and_self_signup_get_no_officer_powers(client):
+    # A made-up email must not sign in, and a self-created account is read-only (viewer), never an officer.
+    assert client.post("/api/v1/auth/login", json={"email": "random@gmail.com", "password": "whatever1"}).status_code == 401
+    r = client.post("/api/v1/auth/signup", json={"name": "R", "email": "random@gmail.com", "password": "whatever1"})
+    assert r.status_code == 201 and r.json()["user"]["role"] == "viewer"
+    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    assert client.get("/api/v1/facilities", headers=h).status_code == 200
+    assert client.post("/api/v1/redistribution/plan", headers=h).status_code == 403
+
+
 def test_tampered_token_rejected(client):
     h = auth(client)
     bad = {"Authorization": h["Authorization"][:-2] + "xx"}
@@ -248,3 +258,17 @@ def test_snapshot_persistence_roundtrip(tmp_path):
     assert reloaded.ledger.state(fid, NOW).usable(reloaded.catalog, "PSV") == 77
     assert len(reloaded.transfers.transfers) == len(st.transfers.transfers)
     assert reloaded.users.keys() == st.users.keys()
+
+
+def test_frontend_assets_are_gzipped_and_cached(client):
+    from pathlib import Path
+    assets = Path(__file__).resolve().parents[2] / "frontend" / "dist" / "assets"
+    js = sorted(assets.glob("*.js"), key=lambda p: p.stat().st_size) if assets.exists() else []
+    if not js:
+        pytest.skip("frontend not built")
+    r = client.get(f"/assets/{js[-1].name}", headers={"Accept-Encoding": "gzip"})
+    assert r.status_code == 200
+    assert r.headers.get("content-encoding") == "gzip"
+    assert "immutable" in r.headers.get("cache-control", "")
+    # index.html must NOT be cached forever, or users would never get a new version
+    assert "immutable" not in client.get("/login").headers.get("cache-control", "")
